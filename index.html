@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="An animated C++ trie presentation by Mavra Nisar, Nawal Javed, Minahil Hammad and Rohma Khursheed.">
+  <title>Trie in C++ — DSA Semester Project</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main id="stage" aria-label="Trie presentation">
+    <div class="ambient ambient-pink" aria-hidden="true"></div>
+    <div class="ambient ambient-purple" aria-hidden="true"></div>
+    <div id="slides"></div>
+    <footer id="footer">
+      <span class="brand"><span class="brand-mark" aria-hidden="true">t</span> Trie in C++</span>
+      <span id="footer-speaker"></span>
+      <div id="step-dots" aria-label="Slide steps"></div>
+      <div class="progress-track"><i id="progress"></i></div>
+      <button id="slide-counter" title="All slides (G)" aria-label="Open slide overview">01 / 28</button>
+    </footer>
+  </main>
+  <nav id="navigation" aria-label="Presentation controls">
+    <button id="previous" aria-label="Previous step" title="Previous step (Left)">Back</button>
+    <button id="next" aria-label="Next step" title="Next step (Right / Space)">Next</button>
+    <button id="overview-open" title="All slides (G)">Slides</button>
+    <button id="notes-open" title="Notes (N)">Notes</button>
+    <button id="fullscreen" title="Fullscreen (F)">Fullscreen</button>
+  </nav>
+  <div id="startup-hint" role="status">Use <kbd>←</kbd> <kbd>→</kbd> or <kbd>Space</kbd> to present <span>Press <kbd>?</kbd> for shortcuts</span></div>
+  <div id="jump-status" aria-live="polite"></div>
+  <aside id="notes-drawer" aria-label="Speaker notes" hidden>
+    <div class="drawer-heading"><h2>Speaker notes</h2><button id="presenter-open">Presenter window</button><button id="notes-close" aria-label="Close notes">Close</button></div>
+    <div id="notes-content"></div>
+  </aside>
+  <div id="overview" class="overlay" role="dialog" aria-modal="true" aria-label="All slides" hidden>
+    <div class="overlay-panel"><div class="overlay-heading"><h2>Choose a slide</h2><button id="overview-close">Close</button></div><div id="overview-grid"></div></div>
+  </div>
+  <div id="help" class="overlay" role="dialog" aria-modal="true" aria-label="Keyboard shortcuts" hidden>
+    <div class="overlay-panel help-panel"><div class="overlay-heading"><h2>Presentation controls</h2><button id="help-close">Close</button></div>
+      <dl><dt>Next step</dt><dd>Right, Space, Page Down</dd><dt>Previous step</dt><dd>Left, Page Up</dd><dt>First / last slide</dt><dd>Home / End</dd><dt>Jump to a slide</dt><dd>Type its number, then Enter</dd><dt>Slide overview</dt><dd>G</dd><dt>Speaker notes / presenter window</dt><dd>N / P</dd><dt>Fullscreen</dt><dd>F</dd><dt>Close overlays / leave input</dt><dd>Escape</dd></dl>
+      <p>In the playground, Enter runs Insert. Click outside the word input or press Escape before using the presentation keys.</p>
+    </div>
+  </div>
+  <script type="text/plain" id="cpp-src">
+#include <iostream>
+#include <string>
+using namespace std;
+
+class TrieNode {
+public:
+    TrieNode* children[26];
+    bool isEnd;
+
+    // Constructor
+    TrieNode() {
+        isEnd = false;
+
+        for (int i = 0; i < 26; i++) {
+            children[i] = NULL;
+        }
+    }
+};
+
+class Trie {
+private:
+    TrieNode* root;
+
+    // Check if node has no children
+    bool isEmpty(TrieNode* node) {
+        for (int i = 0; i < 26; i++) {
+            if (node->children[i] != NULL) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    // Delete helper function
+    bool deleteWord(TrieNode* node, string word, int depth) {
+
+        if (node == NULL) {
+            return false;
+        }
+
+        // Reached the end of the word
+        if (depth == word.length()) {
+
+            if (node->isEnd == false) {
+                return false;
+            }
+
+            node->isEnd = false;
+            return isEmpty(node);
+        }
+
+        int index = word[depth] - 'a';
+
+        if (deleteWord(node->children[index], word, depth + 1)) {
+
+            delete node->children[index];
+            node->children[index] = NULL;
+
+            return (node->isEnd == false && isEmpty(node));
+        }
+
+        return false;
+    }
+
+    // Display helper function
+    void displayWords(TrieNode* node, string word) {
+
+        if (node == NULL) {
+            return;
+        }
+
+        if (node->isEnd == true) {
+            cout << word << endl;
+        }
+
+        for (int i = 0; i < 26; i++) {
+
+            if (node->children[i] != NULL) {
+
+                char ch = 'a' + i;
+
+                displayWords(node->children[i], word + ch);
+            }
+        }
+    }
+
+    // Height helper function
+    int findHeight(TrieNode* node) {
+
+        if (node == NULL) {
+            return 0;
+        }
+
+        int maxHeight = 0;
+
+        for (int i = 0; i < 26; i++) {
+
+            int h = findHeight(node->children[i]);
+
+            if (h > maxHeight) {
+                maxHeight = h;
+            }
+        }
+
+        return maxHeight + 1;
+    }
+
+    // Destructor helper
+    void destroyTrie(TrieNode* node) {
+
+        if (node == NULL) {
+            return;
+        }
+
+        for (int i = 0; i < 26; i++) {
+            destroyTrie(node->children[i]);
+        }
+
+        delete node;
+    }
+
+public:
+
+    // Trie Constructor
+    Trie() {
+        root = new TrieNode();
+    }
+
+    // Insert function
+    void insert(string word) {
+
+        TrieNode* current = root;
+
+        for (int i = 0; i < word.length(); i++) {
+
+            int index = word[i] - 'a';
+
+            if (current->children[index] == NULL) {
+                current->children[index] = new TrieNode();
+            }
+
+            current = current->children[index];
+        }
+
+        current->isEnd = true;
+    }
+
+    // Search function
+    bool search(string word) {
+
+        TrieNode* current = root;
+
+        for (int i = 0; i < word.length(); i++) {
+
+            int index = word[i] - 'a';
+
+            if (current->children[index] == NULL) {
+                return false;
+            }
+
+            current = current->children[index];
+        }
+
+        return current->isEnd;
+    }
+
+    // Prefix function
+    bool startsWith(string prefix) {
+
+        TrieNode* current = root;
+
+        for (int i = 0; i < prefix.length(); i++) {
+
+            int index = prefix[i] - 'a';
+
+            if (current->children[index] == NULL) {
+                return false;
+            }
+
+            current = current->children[index];
+        }
+
+        return true;
+    }
+
+    // Display function
+    void display() {
+        displayWords(root, "");
+    }
+
+    // Height function
+    int height() {
+        return findHeight(root) - 1;
+    }
+
+    // Delete function
+    void deleteWord(string word) {
+        deleteWord(root, word, 0);
+    }
+
+    // Trie Destructor
+    ~Trie() {
+        destroyTrie(root);
+    }
+};
+
+int main() {
+
+    Trie t;
+
+    t.insert("car");
+    t.insert("cars");
+    t.insert("cat");
+    t.insert("dog");
+
+    cout << "Search car: " << t.search("car") << endl;
+
+    cout << "Prefix ca: " << t.startsWith("ca") << endl;
+
+    cout << "\nAll words:\n";
+    t.display();
+
+    cout << "\nHeight: " << t.height() << endl;
+
+    t.deleteWord("car");
+
+    cout << "\nAfter deleting car:\n";
+    t.display();
+
+    return 0;
+}
+</script>
+  <script src="core.js"></script>
+  <script src="slides.js"></script>
+</body>
+</html>
